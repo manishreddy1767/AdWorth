@@ -1,0 +1,12 @@
+pandas>=2.2
+pydantic>=2.10,<3
+python-dotenv>=1.0
+openai>=1.60
+numpy>=1.26
+scipy>=1.13
+Pillow>=10.0
+opencv-python-headless>=4.10
+tenacity>=9.0
+pytest>=8.0
+tqdm>=4.66
+filelock>=3.16

@@ -221,3 +221,27 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AdWorth local environment
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+
+# Official challenge inputs
+dataset/
+
+# Development transcripts
+log.txt
+agent-trace/
+agent-trace.zip
+chat_transcript.zip
+
+# Generated outputs
+output.csv
+code.zip
+dataset_schema.txt
+submission-stage/
+code/traces/
+code/evaluation/evaluation.md
+code/evaluation/usage_report.md
