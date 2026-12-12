@@ -245,3 +245,4 @@ submission-stage/
 code/traces/
 code/evaluation/evaluation.md
 code/evaluation/usage_report.md
+!.env.example
