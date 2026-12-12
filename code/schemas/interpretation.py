@@ -65,6 +65,7 @@ class RequestInterpretation(BaseModel):
         default_factory=list
     )
 
+    
     def financial_mapping(self):
 
         result = {}
@@ -72,13 +73,23 @@ class RequestInterpretation(BaseModel):
         for term in self.financial_terms:
 
             if term.ad_id is None:
-                continue
 
-            key = (
-                (term.ad_id, term.scope_id)
-                if term.scope_id
-                else term.ad_id
-            )
+                key = (
+                    (None, term.scope_id)
+                    if term.scope_id
+                    else None
+                )
+
+            elif term.scope_id:
+
+                key = (
+                    term.ad_id,
+                    term.scope_id,
+                )
+
+            else:
+
+                key = term.ad_id
 
             result[key] = {
                 "outcome_value_usd":

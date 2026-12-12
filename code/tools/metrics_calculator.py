@@ -5,6 +5,8 @@ from math import isfinite
 
 from schemas.evidence import EvidenceBundle
 
+from tools.financial_resolver import FinancialResolver
+
 
 @dataclass
 class PerformanceMetrics:
@@ -91,6 +93,8 @@ class MetricsCalculator:
         cutoff = request.as_of.isoformat()
 
         financial_terms = financial_terms or {}
+
+        financial_resolver = FinancialResolver()
 
         outcomes = self.latest_reports(
             evidence.outcome_reports,
@@ -292,49 +296,52 @@ class MetricsCalculator:
                 metrics.primary_unit = "count"
                 metrics.primary_value = metrics.confirmed_outcomes
 
+            
             elif request.objective == "net_value":
 
                 metrics.primary_unit = "USD"
 
-                terms = financial_terms.get(
-                    (ad_id, scope_id),
-                    financial_terms.get(ad_id, {}),
+                terms = financial_resolver.resolve(
+                    request=request,
+                    financial_terms=financial_terms,
+                    ad_id=ad_id,
+                    scope_id=scope_id,
                 )
 
-                value = terms.get(
-                    "outcome_value_usd",
-                    request.outcome_value_usd,
-                )
+                if metrics.outcome_status == "confirmed":
 
-                incentive = terms.get(
-                    "incentive_cost_usd",
-                    request.incentive_cost_usd,
-                )
-
-                if terms.get("value_is_net_of_incentives"):
-                    incentive = 0.0
-
-                if (
-                    metrics.outcome_status == "confirmed"
-                    and value is not None
-                    and incentive is not None
-                ):
                     metrics.primary_value = (
-                        metrics.confirmed_outcomes
-                        * (value - incentive)
-                        - metrics.spend_usd
+                        financial_resolver.net_value(
+                            confirmed_outcomes=(
+                                metrics.confirmed_outcomes
+                            ),
+                            spend_usd=metrics.spend_usd,
+                            terms=terms,
+                        )
                     )
 
+                    if metrics.primary_value is None:
+
+                        metrics.primary_status = (
+                            "unavailable"
+                        )
+
+                        metrics.warnings.append(
+                            "Complete financial terms required"
+                        )
+
                 else:
+
+                    metrics.primary_value = None
+
                     metrics.primary_status = (
-                        "unavailable"
-                        if metrics.outcome_status == "confirmed"
-                        else metrics.outcome_status
+                        metrics.outcome_status
                     )
 
                     metrics.warnings.append(
-                        "Complete financial terms or outcomes required"
+                        "Confirmed outcomes required"
                     )
+
 
             else:
                 metrics.primary_status = "unavailable"
