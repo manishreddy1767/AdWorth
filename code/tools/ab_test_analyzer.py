@@ -54,6 +54,8 @@ class ABTestAnalyzer:
         financial_terms: dict | None = None,
     ) -> list[ABTestResult]:
 
+        evidence = evidence.comparison_view()
+
         cutoff = evidence.request.as_of.isoformat()
 
         comparisons = defaultdict(list)
