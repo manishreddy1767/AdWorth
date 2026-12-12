@@ -12,6 +12,9 @@ class TraceLogger:
     SENSITIVE_KEYS = {
         "api_key",
         "llm_api_key",
+        "google_api_key",
+        "gemini_api_key",
+        "x-goog-api-key",
         "authorization",
         "password",
         "secret",
@@ -63,6 +66,12 @@ class TraceLogger:
                 return "[IMAGE DATA OMITTED]"
 
             value = re.sub(
+                r"AIza[0-9A-Za-z_-]{35}",
+                "[REDACTED_GOOGLE_API_KEY]",
+                value,
+            )
+
+            value = re.sub(
                 r"\bsk-[A-Za-z0-9_-]{12,}\b",
                 "[REDACTED]",
                 value,
@@ -73,6 +82,14 @@ class TraceLogger:
                 "Bearer [REDACTED]",
                 value,
             )
+
+            value = re.sub(
+                r"\bgh[pousr]_[A-Za-z0-9]{30,}\b",
+                "[REDACTED_GITHUB_TOKEN]",
+                value,
+            )
+
+            return value
 
         return value
 

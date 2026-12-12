@@ -246,3 +246,40 @@ code/traces/
 code/evaluation/evaluation.md
 code/evaluation/usage_report.md
 !.env.example
+
+# Additional credential protection
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+secrets.json
+secrets.toml
+auth.json
+
+# Local IDE configuration
+.vscode/
+.idea/
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Agent caches and checkpoints
+.adworth/
+checkpoints/
+creative_cache/
+.llm_cache/
+
+# Temporary files
+*.tmp
+*.bak
+*.zip
+
+# Operating system files
+.DS_Store
+Thumbs.db
