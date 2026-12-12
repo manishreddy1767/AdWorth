@@ -2,9 +2,7 @@
 import json
 
 from config import CAMPAIGN_MODEL
-from schemas.interpretation import (
-    RequestInterpretation,
-)
+from schemas.interpretation import RequestInterpretation
 
 
 class RequestInterpreter:
@@ -60,7 +58,22 @@ Rules:
     interpretations array. Include one
     interpretation for each supplied case.
 
+14. If an experiment involves changing an opening
+    shot, image, video, headline, copy or CTA,
+    mark creative_analysis_required as true.
+
+15. When citing the request as evidence, use its
+    exact case_id instead of generic identifiers
+    such as request or question.
+
 Use the provided JSON schema.
+
+The top-level JSON response must be an object.
+
+Required response structure:
+{"interpretations": [interpretation_object, ...]}
+
+Do not return a bare JSON array.
 """
 
     def __init__(
@@ -120,9 +133,8 @@ Use the provided JSON schema.
         evidence,
     ):
 
-        if interpretation.case_id != (
-            evidence.request.case_id
-        ):
+        if interpretation.case_id != evidence.request.case_id:
+
             raise ValueError(
                 "Interpretation case ID mismatch"
             )
@@ -137,14 +149,56 @@ Use the provided JSON schema.
             for scope in evidence.scopes
         }
 
+        question = getattr(
+            evidence.request,
+            "question",
+            "",
+        ).lower()
+
+        # Correct missed creative analysis requirements.
+
+        if interpretation.experiment_proposal_required:
+
+            if any(
+                keyword in question
+                for keyword in (
+                    "opening",
+                    "creative",
+                    "visual",
+                    "timestamp",
+                    "video",
+                    "image",
+                    "headline",
+                    "copy",
+                    "cta",
+                )
+            ):
+
+                interpretation.creative_analysis_required = True
+
         seen_terms = set()
 
         for term in interpretation.financial_terms:
+
+            # Normalize generic request references
+            # to the actual case identifier.
+
+            term.source_ids = list(dict.fromkeys(
+                evidence.request.case_id
+                if source.lower() in {
+                    "request",
+                    "question",
+                    "user_request",
+                }
+                else source
+                for source in term.source_ids
+            ))
 
             if (
                 term.ad_id is not None
                 and term.ad_id not in valid_ads
             ):
+
                 raise ValueError(
                     f"Unknown ad ID: {term.ad_id}"
                 )
@@ -153,6 +207,7 @@ Use the provided JSON schema.
                 term.scope_id is not None
                 and term.scope_id not in valid_scopes
             ):
+
                 raise ValueError(
                     f"Unknown scope ID: {term.scope_id}"
                 )
@@ -163,6 +218,7 @@ Use the provided JSON schema.
             )
 
             if key in seen_terms:
+
                 raise ValueError(
                     f"Duplicate financial term: {key}"
                 )
@@ -182,6 +238,7 @@ Use the provided JSON schema.
         }
 
         if len(cases) != len(evidence_bundles):
+
             raise ValueError(
                 "Duplicate case IDs in batch"
             )
@@ -215,14 +272,30 @@ Use the provided JSON schema.
             ],
         )
 
-        raw_interpretations = result.get(
-            "interpretations"
-        )
+        # Accept both supported JSON response formats.
+
+        if isinstance(result, list):
+
+            raw_interpretations = result
+
+        elif isinstance(result, dict):
+
+            raw_interpretations = result.get(
+                "interpretations"
+            )
+
+        else:
+
+            raise ValueError(
+                f"Unexpected response type: "
+                f"{type(result).__name__}"
+            )
 
         if not isinstance(
             raw_interpretations,
             list,
         ):
+
             raise ValueError(
                 "Missing interpretations array"
             )
@@ -240,11 +313,13 @@ Use the provided JSON schema.
             case_id = interpretation.case_id
 
             if case_id not in cases:
+
                 raise ValueError(
                     f"Unexpected case ID: {case_id}"
                 )
 
             if case_id in interpretations:
+
                 raise ValueError(
                     f"Duplicate case ID: {case_id}"
                 )
@@ -257,6 +332,7 @@ Use the provided JSON schema.
             )
 
         if set(interpretations) != set(cases):
+
             raise ValueError(
                 "Missing case interpretations"
             )
