@@ -30,9 +30,9 @@ CAMPAIGN_MODEL = os.getenv("CAMPAIGN_MODEL")
 EVALUATION_MODEL = os.getenv("EVALUATION_MODEL")
 VISION_MODEL = os.getenv("VISION_MODEL")
 
-MAX_RETRIES = int(os.getenv("MAX_RETRIES", "3"))
-MAX_REPAIR_ATTEMPTS = int(os.getenv("MAX_REPAIR_ATTEMPTS", "2"))
-MAX_WORKERS = int(os.getenv("MAX_WORKERS", "4"))
+MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "3"))
+MAX_REPAIR_ATTEMPTS = int(os.getenv("ADWORTH_MAX_REPAIR_ATTEMPTS", "2"))
+MAX_WORKERS = int(os.getenv("ADWORTH_MAX_WORKERS", "1"))
 
 DATABASES = {
     "ads": DATASET_DIR / "ads.sqlite",
