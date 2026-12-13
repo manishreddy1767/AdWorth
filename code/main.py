@@ -168,6 +168,8 @@ def run_pipeline(requests, campaign, evaluator, directory, batch_size=2, delay=0
 
 def main():
     from agents.campaign_agent import CampaignAgent
+    if os.getenv("ADWORTH_FAST_GENERATION", "0").lower() in {"1", "true", "local"}:
+        from agents.fast_campaign_agent import FastCampaignAgent as CampaignAgent
     from agents.evaluator_agent import EvaluatorAgent
     from infrastructure.llm_client import LLMClient
     from infrastructure.trace_logger import TraceLogger
@@ -225,4 +227,5 @@ def main():
 
 if __name__ == '__main__':
     raise SystemExit(main())
+
 
