@@ -69,6 +69,7 @@ class CSVWriter:
             writer = csv.DictWriter(
                 file,
                 fieldnames=OUTPUT_COLUMNS,
+                lineterminator="\n",
             )
 
             writer.writeheader()

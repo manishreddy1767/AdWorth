@@ -45,6 +45,15 @@ class DecisionMetric(BaseModel):
     primary: Metric
     secondary: SecondaryMetric | None = None
 
+    spend_usd: float | None = None
+    qualifying_outcomes: int | None = None
+
+    secondary_numerator: int | None = None
+    secondary_denominator: int | None = None
+
+    projected_outcomes: Metric | None = None
+    projected_net_value: Metric | None = None
+
 
 class CreativeRecommendation(BaseModel):
     ad_variant_id: str | None = None
@@ -69,6 +78,9 @@ class Comparison(BaseModel):
     available_for_test_usd: float | None = None
     fits_budget: bool | None = None
     deadline: str | None = None
+    fits_deadline: bool | None = None
+    sample_sizes: dict[str, int] | None = None
+    timing: str | None = None
 
 
 class CampaignPlan(BaseModel):
@@ -109,6 +121,7 @@ class CampaignPlan(BaseModel):
                 value,
                 ensure_ascii=False,
                 allow_nan=False,
+                separators=(",", ":"),
             )
 
         return {
