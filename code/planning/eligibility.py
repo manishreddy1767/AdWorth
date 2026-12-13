@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 
 from schemas.evidence import EvidenceBundle
 from tools.metrics_calculator import PerformanceMetrics
+from planning.request_policy import parse_request_policy
 
 
 @dataclass
@@ -29,6 +30,7 @@ class EligibilityEngine:
 
         request = evidence.request
         cutoff = request.as_of.isoformat()
+        policy = parse_request_policy(request)
 
         scopes = {
             scope["scope_id"]: scope
@@ -218,6 +220,17 @@ class EligibilityEngine:
                 result.reasons.append(
                     "No remaining spending capacity"
                 )
+
+            if policy.minimum_confirmed_outcomes:
+                if (
+                    metric.outcome_status != "confirmed"
+                    or metric.confirmed_outcomes is None
+                    or metric.confirmed_outcomes < policy.minimum_confirmed_outcomes
+                ):
+                    result.reasons.append(
+                        f"Below minimum {policy.minimum_confirmed_outcomes} confirmed outcomes"
+                    )
+                    result.source_ids.append(request.case_id)
 
             result.eligible = not result.reasons
 

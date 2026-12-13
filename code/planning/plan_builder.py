@@ -8,6 +8,11 @@ from schemas.evidence import (
 )
 
 from schemas.interpretation import RequestInterpretation
+from planning.request_policy import (
+    allocation_violations,
+    parse_request_policy,
+    resolve_financial_interpretation,
+)
 
 from schemas.campaign_plan import (
     CampaignPlan,
@@ -289,6 +294,23 @@ class PlanBuilder:
                         status="projected",
                     )
 
+            for reservation in optimization.reservation_forecasts:
+                if (
+                    reservation["ad_id"] == metric.ad_id
+                    and reservation["scope_id"] == metric.scope_id
+                ):
+                    decision.projected_outcomes = Metric(
+                        name="projected_qualifying_outcomes",
+                        value=reservation["outcomes"],
+                        unit="count",
+                        status="projected",
+                    )
+                    decision.projected_net_value = Metric(
+                        name="projected_net_value",
+                        value=reservation["net_value"],
+                        unit="USD",
+                        status="projected",
+                    )
             results.append(decision)
 
         return results
@@ -765,6 +787,9 @@ class PlanBuilder:
                 "Request interpretation case ID mismatch"
             )
 
+        interpretation = resolve_financial_interpretation(
+            evidence, interpretation
+        )
         self.validate_financial_sources(
             evidence,
             interpretation,
@@ -839,7 +864,11 @@ class PlanBuilder:
             request,
             metrics,
             eligibility,
+            financial_terms=financial_terms,
         )
+        violations = allocation_violations(request, optimization.allocations)
+        if violations:
+            raise ValueError("; ".join(violations))
 
         self.validate_allocations(
             request,
@@ -892,6 +921,24 @@ class PlanBuilder:
             ),
         )
 
+        policy = parse_request_policy(request)
+        for cap in policy.shared_caps:
+            plan.rationale += (
+                f" Shared spending for {', '.join(cap.ad_ids)} is capped "
+                f"at ${cap.max_spend_usd:.2f} effective {cap.effective_on}."
+            )
+        if policy.minimum_confirmed_outcomes:
+            plan.rationale += (
+                f" A placement must have at least "
+                f"{policy.minimum_confirmed_outcomes} confirmed outcomes."
+            )
+        if policy.full_budget_reservation:
+            plan.rationale += (
+                f" Full-budget alternatives use whole projected outcomes "
+                f"(rounded down) and net contribution after incentives "
+                f"and reservation cost. Selected projected net contribution: "
+                f"${optimization.projected_net_value or 0:.2f}."
+            )
         return PlanningContext(
             metrics=metrics,
             eligibility=eligibility,

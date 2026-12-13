@@ -26,7 +26,8 @@ Rules:
    measurement requirements.
 
 3. Extract financial terms only when supported
-   by the supplied request or campaign brief.
+   by the supplied request, campaign brief or visible
+   signed financial terms in ad_limits records.
 
 4. Respect the as_of date and any publication
    or effective dates attached to financial terms.
@@ -37,8 +38,12 @@ Rules:
 6. Distinguish gross outcome value from values
    already net of incentives, returns or credits.
 
-7. Do not assume an unspecified incentive cost
-   is zero.
+7. Do not assume an unspecified incentive cost is zero
+   when an additional cost is required but missing.
+   A stated retained-outcome value without any separately
+   specified incentive is a contribution value with no extra
+   stated incentive deduction. Cite the request and brief.
+   Preserve explicit signed per-ad terms and their source IDs.
 
 8. Identify additional eligibility, timing,
    capacity and measurement constraints.

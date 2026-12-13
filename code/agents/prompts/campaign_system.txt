@@ -233,3 +233,11 @@ Return only valid JSON in this format:
 {"patches": [reasoning_patch_object, ...]}
 
 Include exactly one patch per supplied case.
+DETERMINISTIC CLIENT TERMS
+The preliminary optimizer already enforces explicit dated shared ad-group
+caps, minimum confirmed-outcome thresholds and indivisible full-budget
+reservations. Do not convert an ad-group cap into independent per-ad caps.
+For full-budget reservations, use the projected whole-outcome and net-value
+metrics supplied for each alternative. Do not replace these with fractional
+forecasts. Do not add redundant restrictions that override correct rankings.
+Financial terms may be contained in visible signed ad_limits records.

@@ -4,6 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from math import isclose, isfinite
 
 from planning.plan_builder import PlanBuilder
+from planning.request_policy import allocation_violations, parse_request_policy
 from schemas.evaluation_result import EvaluationIssue
 
 
@@ -75,6 +76,12 @@ class DeterministicEvaluator:
         )
 
         expected_plan = context.plan
+
+        for violation in allocation_violations(request, plan.allocations):
+            issue(
+                "constraints", violation,
+                source_ids=[request.case_id], flag="constraints_valid"
+            )
 
         candidates = {
             (item.ad_id, item.scope_id): item
@@ -277,6 +284,16 @@ class DeterministicEvaluator:
         # ------------------------------------------------
         # Objective alignment
         # ------------------------------------------------
+
+        if parse_request_policy(request).full_budget_reservation:
+            forecasts = {
+                (row["ad_id"], row["scope_id"]): row["net_value"]
+                for row in context.optimization.reservation_forecasts
+            }
+            funded_benefit = sum(
+                forecasts.get((item.ad_variant_id, item.scope.scope_id), 0.0)
+                for item in plan.allocations
+            )
 
         if request.objective == "net_value":
 
