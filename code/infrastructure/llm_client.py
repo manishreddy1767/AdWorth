@@ -1,5 +1,6 @@
 import json
 import os
+import time
 
 from urllib.parse import urlparse
 
@@ -58,6 +59,18 @@ class LLMClient:
 
         self.trace_logger = trace_logger
 
+        self.min_request_interval = max(
+            0.0,
+            float(
+                os.getenv(
+                    "LLM_MIN_REQUEST_INTERVAL_SECONDS",
+                    "0",
+                )
+            ),
+        )
+
+        self.last_request_started = None
+
         self.client = OpenAI(
             api_key=self.api_key,
             base_url=self.base_url,
@@ -91,6 +104,24 @@ class LLMClient:
         reraise=True,
     )
     def _request(self, payload):
+
+        if self.last_request_started is not None:
+
+            elapsed = (
+                time.monotonic()
+                - self.last_request_started
+            )
+
+            remaining = (
+                self.min_request_interval
+                - elapsed
+            )
+
+            if remaining > 0:
+
+                time.sleep(remaining)
+
+        self.last_request_started = time.monotonic()
 
         return self.client.chat.completions.create(
             **payload
