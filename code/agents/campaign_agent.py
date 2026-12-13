@@ -32,6 +32,7 @@ class CampaignAgent:
     ):
 
         self.llm = llm_client
+        self.last_batch = {}
 
         self.model = model or CAMPAIGN_MODEL
 
@@ -953,7 +954,7 @@ class CampaignAgent:
         if not evidence_bundles:
 
             return []
-
+        self.last_batch = {}
         contexts = {}
 
         cases = {}
@@ -994,6 +995,14 @@ class CampaignAgent:
             payload_cases.append(
                 payload
             )
+
+            self.last_batch[case_id] = {
+                "evidence": evidence,
+                "interpretation": interpretation,
+                "creative_observations": (
+                    payload["creative_observations"]
+                ),
+            }
 
             self.trace(
                 case_id,
@@ -1103,6 +1112,10 @@ class CampaignAgent:
                 interpretation,
                 contexts[case_id],
                 patches[case_id],
+            )
+
+            self.last_batch[case_id]["patch"] = (
+                patches[case_id]
             )
 
             plans.append(plan)
