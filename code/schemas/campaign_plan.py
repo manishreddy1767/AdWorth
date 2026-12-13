@@ -54,6 +54,12 @@ class DecisionMetric(BaseModel):
     projected_outcomes: Metric | None = None
     projected_net_value: Metric | None = None
 
+    sensitivity: list[dict] = Field(
+        default_factory=list
+    )
+
+    uncertainty: dict | None = None
+
 
 class CreativeRecommendation(BaseModel):
     ad_variant_id: str | None = None
@@ -81,6 +87,7 @@ class Comparison(BaseModel):
     fits_deadline: bool | None = None
     sample_sizes: dict[str, int] | None = None
     timing: str | None = None
+    cost_breakdown: list[dict] | None = None
 
 
 class CampaignPlan(BaseModel):

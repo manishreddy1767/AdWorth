@@ -754,6 +754,7 @@ class PlanBuilder:
         self,
         evidence: EvidenceBundle,
         interpretation: RequestInterpretation,
+        restrictions=(),
     ) -> PlanningContext:
 
         request = evidence.request
@@ -782,6 +783,57 @@ class PlanBuilder:
             evidence,
             metrics,
         )
+
+        for restriction in restrictions:
+
+            matched = False
+
+            for candidate in eligibility:
+
+                if candidate.scope_id != restriction.scope_id:
+                    continue
+
+                if (
+                    restriction.ad_id is not None
+                    and candidate.ad_id != restriction.ad_id
+                ):
+                    continue
+
+                matched = True
+
+                candidate.max_spend_usd = min(
+                    candidate.max_spend_usd,
+                    restriction.max_spend_usd,
+                )
+
+                if restriction.ad_id is None:
+
+                    candidate.scope_max_spend_usd = min(
+                        candidate.scope_max_spend_usd,
+                        restriction.max_spend_usd,
+                    )
+
+                candidate.source_ids = list(
+                    dict.fromkeys(
+                        candidate.source_ids
+                        + restriction.source_ids
+                    )
+                )
+
+                if candidate.max_spend_usd <= 0:
+
+                    candidate.eligible = False
+
+                    candidate.reasons.append(
+                        restriction.reason
+                    )
+
+            if not matched:
+
+                raise ValueError(
+                    "Restriction does not match a placement"
+                )
+
 
         optimization = self.optimizer.optimize(
             request,
