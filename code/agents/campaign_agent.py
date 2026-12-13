@@ -1,5 +1,7 @@
 import json
 
+from infrastructure.context_compactor import compact_payload
+
 from dataclasses import asdict
 from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
@@ -1017,6 +1019,8 @@ class CampaignAgent:
 
             "cases": payload_cases,
         }
+
+        payload = compact_payload(payload)
 
         response = self.llm.complete_json(
             case_id=(

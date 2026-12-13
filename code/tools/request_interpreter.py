@@ -1,6 +1,8 @@
 
 import json
 
+from infrastructure.context_compactor import compact_payload
+
 from config import CAMPAIGN_MODEL
 from schemas.interpretation import RequestInterpretation
 
@@ -258,6 +260,8 @@ Do not return a bare JSON array.
             ],
         }
 
+        payload = compact_payload(payload)
+
         result = self.llm.complete_json(
             case_id=evidence_bundles[0].request.case_id,
             agent="request_interpreter",
@@ -272,6 +276,7 @@ Do not return a bare JSON array.
                     "content": json.dumps(
                         payload,
                         ensure_ascii=False,
+                        separators=(",", ":"),
                     ),
                 },
             ],

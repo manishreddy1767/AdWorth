@@ -1,5 +1,7 @@
 import json
 
+from infrastructure.context_compactor import compact_payload
+
 from dataclasses import asdict
 from pathlib import Path
 
@@ -468,6 +470,8 @@ class EvaluatorAgent:
 
             "cases": payload_cases,
         }
+
+        payload = compact_payload(payload)
 
         response = self.llm.complete_json(
             case_id=plans[0].case_id,
