@@ -283,3 +283,10 @@ creative_cache/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Local orchestration artifacts
+/.adworth_runs/
+
+# Development patch installers
+/apply_phase_7_5.py
+/apply_phase_8a.py
