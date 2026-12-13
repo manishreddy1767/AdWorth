@@ -1,6 +1,6 @@
-
 import json
 import os
+
 from urllib.parse import urlparse
 
 from openai import (
@@ -18,7 +18,7 @@ from tenacity import (
     retry_if_exception_type,
 )
 
-from config import ROOT_DIR
+from config import ROOT_DIR, MAX_RETRIES
 from infrastructure.usage_tracker import UsageTracker
 
 
@@ -71,17 +71,23 @@ class LLMClient:
         )
 
     @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential_jitter(
-            initial=1,
-            max=30,
+        stop=stop_after_attempt(
+            MAX_RETRIES
         ),
+
+        wait=wait_exponential_jitter(
+            initial=10,
+            max=90,
+            jitter=5,
+        ),
+
         retry=retry_if_exception_type((
             APIConnectionError,
             APITimeoutError,
             RateLimitError,
             InternalServerError,
         )),
+
         reraise=True,
     )
     def _request(self, payload):
@@ -102,7 +108,10 @@ class LLMClient:
     ):
 
         if not model:
-            raise ValueError("Model name is missing")
+
+            raise ValueError(
+                "Model name is missing"
+            )
 
         payload = {
             "model": model,
@@ -110,15 +119,20 @@ class LLMClient:
         }
 
         if tools:
+
             payload["tools"] = tools
 
         if json_mode:
+
             payload["response_format"] = {
                 "type": "json_object"
             }
 
         if max_tokens is not None:
-            payload["max_completion_tokens"] = max_tokens
+
+            payload["max_completion_tokens"] = (
+                max_tokens
+            )
 
         if self.trace_logger:
 
@@ -143,7 +157,10 @@ class LLMClient:
                     "llm_error",
                     {
                         "model": model,
-                        "error_type": type(error).__name__,
+
+                        "error_type": (
+                            type(error).__name__
+                        ),
                     },
                 )
 
@@ -153,16 +170,21 @@ class LLMClient:
 
         self.usage_tracker.record(
             case_id=case_id,
+
             provider=self.provider,
+
             model=response.model or model,
+
             input_tokens=(
                 usage.prompt_tokens
                 if usage else None
             ),
+
             output_tokens=(
                 usage.completion_tokens
                 if usage else None
             ),
+
             agent=agent,
         )
 
@@ -170,10 +192,15 @@ class LLMClient:
 
         result = {
             "content": message.content,
+
             "tool_calls": [
                 call.model_dump(mode="json")
-                for call in (message.tool_calls or [])
+
+                for call in (
+                    message.tool_calls or []
+                )
             ],
+
             "finish_reason": (
                 response.choices[0].finish_reason
             ),
@@ -187,7 +214,9 @@ class LLMClient:
                 "llm_response",
                 {
                     "model": response.model,
+
                     "result": result,
+
                     "usage": (
                         usage.model_dump()
                         if usage else None
@@ -201,7 +230,10 @@ class LLMClient:
     def parse_json(content):
 
         if not content:
-            raise ValueError("Empty model response")
+
+            raise ValueError(
+                "Empty model response"
+            )
 
         content = content.strip()
 
@@ -210,7 +242,10 @@ class LLMClient:
             lines = content.splitlines()
 
             if lines[-1].strip() == "```":
-                content = "\n".join(lines[1:-1])
+
+                content = "\n".join(
+                    lines[1:-1]
+                )
 
         return json.loads(content)
 
@@ -226,10 +261,15 @@ class LLMClient:
 
         result = self.complete(
             case_id=case_id,
+
             agent=agent,
+
             model=model,
+
             messages=messages,
+
             json_mode=True,
+
             max_tokens=max_tokens,
         )
 
@@ -238,7 +278,10 @@ class LLMClient:
         )
 
         if schema is not None:
-            return schema.model_validate(data)
+
+            return schema.model_validate(
+                data
+            )
 
         return data
 
@@ -258,6 +301,7 @@ class LLMClient:
 
                 content.append({
                     "type": "text",
+
                     "text": (
                         "Original video timestamp: "
                         f"{frame.timestamp_ms} ms"
@@ -266,6 +310,7 @@ class LLMClient:
 
             content.append({
                 "type": "image_url",
+
                 "image_url": {
                     "url": frame.image_data_url,
                 },
