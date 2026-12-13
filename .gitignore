@@ -292,3 +292,13 @@ Thumbs.db
 /apply_phase_8a.py
 /apply_phase_8b.py
 /apply_phase_8c.py
+
+# Local development and submission helpers
+/prepare_submission.py
+/apply_fast_evaluation.py
+/apply_fast_generation.py
+# Submission temporary and backup files
+/*.zip.tmp
+/*.csv.tmp
+/*.zip.*.bak
+/*.csv.*.bak
