@@ -30,6 +30,8 @@ class EvaluationResult(BaseModel):
 
     summary: str
 
+    semantic_evaluated: bool = True
+
     @property
     def overall_score(self) -> float:
         return round(
@@ -45,3 +47,4 @@ class EvaluationResult(BaseModel):
             issue.severity in ("critical", "major")
             for issue in self.issues
         )
+

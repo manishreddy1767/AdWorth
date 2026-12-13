@@ -1,6 +1,7 @@
 import json
 
 from infrastructure.context_compactor import compact_payload
+from evaluation.fast_evaluation import settings, needs_semantic, deterministic_result
 
 from dataclasses import asdict
 from pathlib import Path
@@ -405,7 +406,8 @@ class EvaluatorAgent:
             return []
 
         checks_by_case = {}
-
+        local_results = {}
+        mode, sample = settings()
         payload_cases = []
 
         for plan in plans:
@@ -447,6 +449,12 @@ class EvaluatorAgent:
                 },
             )
 
+            if not needs_semantic(case_id, checks, mode, sample):
+                result = deterministic_result(case_id, checks)
+                local_results[case_id] = result
+                self.trace(case_id, "evaluation_result", result)
+                continue
+
             payload = self.prepare_case(
                 plan,
                 case_context,
@@ -463,6 +471,10 @@ class EvaluatorAgent:
                 payload
             )
 
+        if not payload_cases:
+            return [local_results[plan.case_id] for plan in plans]
+
+        semantic_ids = {case["case_id"] for case in payload_cases}
         payload = {
             "schema": (
                 SemanticEvaluation.model_json_schema()
@@ -474,7 +486,7 @@ class EvaluatorAgent:
         payload = compact_payload(payload)
 
         response = self.llm.complete_json(
-            case_id=plans[0].case_id,
+            case_id=payload_cases[0]["case_id"],
 
             agent="evaluator_agent",
 
@@ -531,7 +543,7 @@ class EvaluatorAgent:
 
             case_id = semantic.case_id
 
-            if case_id not in checks_by_case:
+            if case_id not in semantic_ids:
 
                 raise ValueError(
                     f"Unexpected case ID: {case_id}"
@@ -564,7 +576,7 @@ class EvaluatorAgent:
                 semantic
             )
 
-        if set(semantic_by_case) != set(checks_by_case):
+        if set(semantic_by_case) != semantic_ids:
 
             raise ValueError(
                 "Incomplete semantic evaluation coverage"
@@ -575,6 +587,10 @@ class EvaluatorAgent:
         for plan in plans:
 
             case_id = plan.case_id
+
+            if case_id in local_results:
+                results.append(local_results[case_id])
+                continue
 
             result = self.combine(
                 semantic_by_case[case_id],

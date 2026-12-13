@@ -14,6 +14,8 @@ def evaluation_rank(result):
 def improved(original, candidate):
     if original.case_id != candidate.case_id:
         raise ValueError("Repair evaluation case ID mismatch")
+    if original.semantic_evaluated and not candidate.semantic_evaluated:
+        return False
     # Never exchange an already-valid hard constraint for a better semantic score.
     if any(getattr(original, key) and not getattr(candidate, key) for key in HARD_CHECKS):
         return False
@@ -23,7 +25,9 @@ def improved(original, candidate):
 def summary(result):
     return {
         "verdict": result.verdict,
+        "semantic_evaluated": result.semantic_evaluated,
         "overall_score": result.overall_score,
         "flags": {key: getattr(result, key) for key in HARD_CHECKS},
         "issues": [issue.model_dump(mode="json") for issue in result.issues],
     }
+

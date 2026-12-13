@@ -207,7 +207,11 @@ def test_missing_citation(sample_case):
     )
 
 
-def test_hybrid_evaluator(sample_case):
+def test_hybrid_evaluator(sample_case,monkeypatch):
+    monkeypatch.setenv(
+        "ADWORTH_EVAL_MODE",
+        "full",
+    )
 
     plan, context = sample_case
 

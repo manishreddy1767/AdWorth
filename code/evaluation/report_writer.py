@@ -49,6 +49,8 @@ class EvaluationReportWriter:
         )
 
         total = len(results)
+        semantic_count = sum(result.semantic_evaluated for result in results)
+        local_count = total - semantic_count
 
         average_score = (
             sum(
@@ -67,8 +69,9 @@ class EvaluationReportWriter:
             "",
             "## Evaluation methodology",
             "",
-            "AdWorth combines deterministic campaign checks "
-            "with independent LLM-based semantic assessment.",
+            "All cases receive deterministic campaign checks. "
+            "Independent LLM-based semantic assessment is performed "
+            "only on the cases marked SEMANTIC+DETERMINISTIC below.",
             "",
             "Deterministic checks verify budget reconciliation, "
             "eligibility, spending caps, decision metrics, "
@@ -84,21 +87,25 @@ class EvaluationReportWriter:
             "## Summary",
             "",
             f"- Evaluated requests: {total}",
+            f"- Semantic + deterministic: {semantic_count}",
+            f"- Deterministic only: {local_count}",
             f"- Passed: {counts['pass']}",
             f"- Failed: {counts['fail']}",
             f"- Requires review: {counts['review']}",
             f"- Mean internal score: {average_score:.4f}",
+            "  (Mixed-method score; deterministic-only scores are mechanical consistency checks, not semantic quality.)",
             "",
             "## Per-case results",
             "",
-            "| Case ID | Verdict | Evidence | Reasoning | Decision | Overall | Budget | Eligibility | Constraints | Citations |",
-            "|---|---|---:|---:|---:|---:|---|---|---|---|",
+            "| Case ID | Method | Verdict | Evidence | Reasoning | Decision | Overall | Budget | Eligibility | Constraints | Citations |",
+            "|---|---|---|---:|---:|---:|---:|---|---|---|---|",
         ]
 
         for result in results:
 
             lines.append(
                 f"| {result.case_id} "
+                f"| {'SEMANTIC+DETERMINISTIC' if result.semantic_evaluated else 'DETERMINISTIC ONLY'} "
                 f"| {result.verdict.upper()} "
                 f"| {result.evidence_score:.3f} "
                 f"| {result.reasoning_score:.3f} "
@@ -121,6 +128,7 @@ class EvaluationReportWriter:
             lines.extend([
                 f"### {result.case_id} — {result.verdict.upper()}",
                 "",
+                f"**Method:** {'Semantic + deterministic' if result.semantic_evaluated else 'Deterministic only'}",
                 f"**Score:** {result.overall_score:.4f}",
                 "",
                 self.clean(result.summary),
